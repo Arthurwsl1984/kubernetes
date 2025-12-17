@@ -155,7 +155,7 @@ func ValidateVolumeAttachment(volumeAttachment *storage.VolumeAttachment) field.
 // has valid data.
 func validateVolumeAttachmentSpec(
 	spec *storage.VolumeAttachmentSpec, fldPath *field.Path) field.ErrorList {
-	allErrs := apivalidation.ValidateCSIDriverName(spec.Attacher, fldPath.Child("attacher"), apivalidation.RequiredCovered, apivalidation.FormatCovered)
+	allErrs := apivalidation.ValidateCSIDriverName(spec.Attacher, fldPath.Child("attacher"), apivalidation.RequiredCovered, apivalidation.FormatCovered, apivalidation.SizeCovered)
 	allErrs = append(allErrs, validateVolumeAttachmentSource(&spec.Source, fldPath.Child("source"))...)
 	allErrs = append(allErrs, validateNodeName(spec.NodeName, fldPath.Child("nodeName"))...)
 	return allErrs
@@ -234,24 +234,12 @@ func validateVolumeError(e *storage.VolumeError, fldPath *field.Path) field.Erro
 // ValidateVolumeAttachmentUpdate validates a VolumeAttachment.
 func ValidateVolumeAttachmentUpdate(new, old *storage.VolumeAttachment) field.ErrorList {
 	allErrs := ValidateVolumeAttachment(new)
-
-	// Spec is read-only
-	// If this ever relaxes in the future, make sure to increment the Generation number in PrepareForUpdate
-	if old.Spec.Attacher != new.Spec.Attacher {
-		err := field.Invalid(
-			field.NewPath("spec", "attacher"),
-			new.Spec.Attacher,
-			"field is immutable",
-		).WithOrigin("immutable").MarkCoveredByDeclarative()
-
-		allErrs = append(allErrs, err)
-
-	} else if !apiequality.Semantic.DeepEqual(old.Spec, new.Spec) {
+	if !apiequality.Semantic.DeepEqual(old.Spec, new.Spec) {
 		err := field.Invalid(
 			field.NewPath("spec"),
 			new.Spec,
 			"field is immutable",
-		)
+		).MarkCoveredByDeclarative().WithOrigin("immutable")
 		allErrs = append(allErrs, err)
 	}
 

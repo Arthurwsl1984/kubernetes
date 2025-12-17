@@ -44,6 +44,7 @@ type VolumeAttachment struct {
 
 	// spec represents specification of the desired attach/detach volume behavior.
 	// Populated by the Kubernetes system.
+	// +k8s:immutable
 	Spec VolumeAttachmentSpec `json:"spec" protobuf:"bytes,2,opt,name=spec"`
 
 	// status represents status of the VolumeAttachment request.
@@ -77,9 +78,8 @@ type VolumeAttachmentSpec struct {
 	// request. This is the name returned by GetPluginName().
 	// +required
 	// +k8s:required
-	// +k8s:validation:MaxLength=63
 	// +k8s:format="k8s-long-name-caseless"
-	// +k8s:immutable
+	// +k8s:maxLength=63
 	Attacher string `json:"attacher" protobuf:"bytes,1,opt,name=attacher"`
 
 	// source represents the volume that should be attached.
