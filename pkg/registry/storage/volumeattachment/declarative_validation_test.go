@@ -27,8 +27,9 @@ import (
 	storage "k8s.io/kubernetes/pkg/apis/storage"
 )
 
+var apiVersions = []string{"v1", "v1alpha1", "v1beta1"}
+
 func TestDeclarativeValidate(t *testing.T) {
-	apiVersions := []string{"v1beta1", "v1alpha1", "v1"}
 	for _, apiVersion := range apiVersions {
 		t.Run(apiVersion, func(t *testing.T) {
 			testDeclarativeValidate(t, apiVersion)
@@ -37,7 +38,6 @@ func TestDeclarativeValidate(t *testing.T) {
 }
 
 func TestDeclarativeValidateUpdate(t *testing.T) {
-	apiVersions := []string{"v1beta1", "v1alpha1", "v1"}
 	for _, apiVersion := range apiVersions {
 		t.Run(apiVersion, func(t *testing.T) {
 			testDeclarativeValidateUpdate(t, apiVersion)
@@ -62,6 +62,11 @@ func testDeclarativeValidate(t *testing.T, apiVersion string) {
 		"valid": {
 			input: mkValidVolumeAttachment(),
 		},
+		"attacher with upper characters": {
+			input: mkValidVolumeAttachment(func(obj *storage.VolumeAttachment) {
+				obj.Spec.Attacher = "AAAAAAAA"
+			}),
+		},
 		"invalid attacher (required)": {
 			input: mkValidVolumeAttachment(func(obj *storage.VolumeAttachment) {
 				obj.Spec.Attacher = ""
@@ -70,7 +75,7 @@ func testDeclarativeValidate(t *testing.T, apiVersion string) {
 				field.Required(field.NewPath("spec", "attacher"), ""),
 			},
 		},
-		"attacher with uppercase and special characters": {
+		"attacher with special characters": {
 			input: mkValidVolumeAttachment(func(obj *storage.VolumeAttachment) {
 				obj.Spec.Attacher = "asdadasd&@!"
 			}),
@@ -84,7 +89,7 @@ func testDeclarativeValidate(t *testing.T, apiVersion string) {
 				obj.Spec.Attacher = strings.Repeat("a", 64)
 			}),
 			expectedErrs: field.ErrorList{
-				field.TooLong(field.NewPath("spec.attacher"), strings.Repeat("a", 64), 63).WithOrigin("maxLength"),
+				field.TooLong(field.NewPath("spec", "attacher"), strings.Repeat("a", 64), 63).WithOrigin("maxLength"),
 			},
 		},
 	}
